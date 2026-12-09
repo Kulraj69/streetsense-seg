@@ -111,7 +111,7 @@ async function loopVideo(){const v=$('vid');if(mode!=='video')return;if(v.src.in
  setTimeout(loopVideo,30)}
 async function still(img){mode='still';$('vid').pause();const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;cv.width=w;cv.height=h;cx.drawImage(img,0,0);
  const t=performance.now();try{show(await segment(cv,w,h),performance.now()-t)}catch(e){$('msg').style.display='flex';$('msg').textContent='Could not read that image: '+e.message}}
-function video(src){const v=$('vid');mode='video';v.src=src;v.play().then(loopVideo).catch(()=>{});}
+function video(src){const v=$('vid');mode='video';$('msg').style.display='flex';$('msg').innerHTML='<div>Starting the sample clip...</div>';v.onplaying=()=>{$('msg').style.display='none'};v.src=src;v.play().then(loopVideo).catch(()=>{});}
 function start(m){mode=m;$('msg').style.display='none';
  for(const b of['sample','up','url'])$('m-'+b).className=b===m?'':'ghost';
  $('urlrow').style.display=m==='url'?'flex':'none';$('uprow').style.display=m==='up'?'flex':'none';
