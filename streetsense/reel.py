@@ -1,10 +1,11 @@
 """Vertical 1080x1920 reel clip: top half left empty for a talking head, bottom half = live segmentation + HUD."""
 import json, sys, time, subprocess, os
 import cv2, numpy as np
-from .feeds import grab
+from .feeds import grab, SOURCE
 from .seg import Segmenter, draw, counts, GROUP
 
-def main(seconds=30, cam_rank=0, out='out/reel.mp4'):
+def main(seconds=30, cam_rank=0, out=None):
+    out = out or ('out/reel-sg.mp4' if SOURCE == 'sg' else 'out/reel.mp4')
     cams = json.load(open('scan.json'))['cameras']
     cam = cams[cam_rank]
     seg = Segmenter('models/yolov8n-seg.onnx')
@@ -31,7 +32,9 @@ def main(seconds=30, cam_rank=0, out='out/reel.mp4'):
         if len(hist) > 1:
             m = max(6, max(hist)); pts = [(40 + int(i * (W - 80) / max(len(hist) - 1, 1)), H - 40 - int(v / m * 70)) for i, v in enumerate(hist)]
             cv2.polylines(canvas, [np.array(pts)], False, (46, 176, 255), 3, cv2.LINE_AA)
-        cv2.putText(canvas, 'YOLOv8n-seg | NYC DOT public cam | CPU', (40, y0 - 20), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (125, 138, 151), 2, cv2.LINE_AA)
+        cv2.putText(canvas, 'YOLOv8n-seg | live public traffic cam | CPU', (40, y0 - 20), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (125, 138, 151), 2, cv2.LINE_AA)
+        if SOURCE == 'sg':
+            cv2.putText(canvas, 'Singapore LTA traffic images via data.gov.sg (Open Data Licence v1.0)', (40, H - 120), cv2.FONT_HERSHEY_SIMPLEX, 0.62, (125, 138, 151), 1, cv2.LINE_AA)
         cv2.imwrite(f'out/reel_frames/r{n:03d}.png', canvas); n += 1
         time.sleep(max(0, 1.0 - (time.time() - tf)))
     fps_in = n / (time.time() - t0)

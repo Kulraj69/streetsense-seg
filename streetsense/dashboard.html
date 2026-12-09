@@ -1,40 +1,136 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Streetsense - live city segmentation</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Streetsense: live AI segmentation on public traffic cameras</title>
+<meta name=description content="Live AI segmentation on public traffic cameras. See which street is busiest right now.">
 <style>
-:root{--bg:#0b0d10;--card:#14181d;--ink:#e8edf2;--dim:#7d8a97;--acc:#ffb02e}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 ui-sans-serif,system-ui,sans-serif}
-header{display:flex;justify-content:space-between;align-items:baseline;padding:16px 22px;border-bottom:1px solid #222a33}
-h1{margin:0;font-size:20px;letter-spacing:.3px}h1 b{color:var(--acc)}
-.meta{color:var(--dim);font-size:12px}.live{color:#4cf08a}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px;padding:18px 22px}
-.card{background:var(--card);border-radius:10px;overflow:hidden;border:1px solid #1f262e}
-.card img{width:100%;display:block;background:#000;aspect-ratio:352/240;object-fit:cover}
-.row{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;gap:8px}
-.name{font-weight:600;font-size:13px}.area{color:var(--dim);font-size:11px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{font-size:11px;padding:2px 8px;border-radius:99px;background:#222a33}
-.chip.car{color:#ffa028}.chip.person{color:#ff5a3c}.chip.bus{color:#50dc50}.chip.truck{color:#dc50c8}
-svg{width:110px;height:28px}.err{color:#ff6b6b;font-size:11px;padding:0 12px 8px}
-footer{padding:14px 22px;color:var(--dim);font-size:12px}
+:root{--bg:#0a0c0f;--panel:#12161b;--line:#1e252d;--ink:#eef2f6;--dim:#8793a1;--acc:#ffb02e;--car:#ffa028;--person:#ff5a3c;--bus:#50dc50;--truck:#dc50c8}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1200px 500px at 70% -10%,#1a2230 0,transparent 60%),var(--bg);color:var(--ink);font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px}
+nav{display:flex;align-items:center;justify-content:space-between;padding:16px 0}
+.logo{font-weight:800;font-size:19px;letter-spacing:.2px}.logo b{color:var(--acc)}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:5px 11px;border-radius:99px;background:#16241c;color:#5af09a;border:1px solid #1f3a2b}
+.dot{width:8px;height:8px;border-radius:50%;background:#37e07f;box-shadow:0 0 0 0 #37e07f88;animation:p 1.8s infinite}
+@keyframes p{70%{box-shadow:0 0 0 8px #37e07f00}100%{box-shadow:0 0 0 0 #37e07f00}}
+.hero{padding:18px 0 22px}
+h1{font-size:clamp(28px,4.2vw,46px);line-height:1.05;margin:0 0 10px;letter-spacing:-.8px}
+h1 em{font-style:normal;color:var(--acc)}
+.sub{color:var(--dim);max-width:640px;margin:0 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:150px}
+.tile b{display:block;font-size:26px;letter-spacing:-.5px}.tile span{color:var(--dim);font-size:12px}
+.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:16px;margin-top:6px}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.imgbox{position:relative;background:#000;line-height:0}
+.imgbox img{width:100%;aspect-ratio:352/240;object-fit:cover;display:block}
+.badge{position:absolute;left:12px;bottom:12px;line-height:1;font-size:11px;font-weight:700;letter-spacing:.6px;padding:6px 10px;border-radius:99px;background:#000a;color:#fff;backdrop-filter:blur(6px)}
+.badge.hot{background:var(--acc);color:#1a1200}
+.info{padding:12px 14px}.nm{font-weight:700}.ar{color:var(--dim);font-size:12px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.meter{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.m-quiet{background:#1b2a3a;color:#7fb8ff}.m-moderate{background:#3a331b;color:#ffd26a}.m-busy{background:#3d1f1b;color:#ff8a70}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:12px;padding:3px 10px;border-radius:99px;background:#1b222a;border:1px solid #232c36}
+.chip.car{color:var(--car)}.chip.person{color:var(--person)}.chip.bus{color:var(--bus)}.chip.truck{color:var(--truck)}
+svg.spark{width:100%;height:34px;margin-top:10px;display:block}
+.main .imgbox img{aspect-ratio:16/10}
+.board{padding:6px 0}.board h2{font-size:15px;margin:0;padding:14px 16px 6px}
+.board .asof{padding:0 16px 8px;color:var(--dim);font-size:12px}
+.row{display:grid;grid-template-columns:26px 1fr auto;gap:10px;padding:9px 16px;border-top:1px solid var(--line);align-items:center}
+.rk{font-weight:800;color:var(--dim)}.row:nth-child(-n+5) .rk{color:var(--acc)}
+.row .t{min-width:0}.row .t div:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600}
+.bar{height:5px;border-radius:9px;background:#1b222a;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb02e,#ff7a3c)}
+.n{font-weight:800;font-size:18px}
+h3{margin:26px 0 12px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.share{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0}
+button,a.btn{font:inherit;font-weight:600;color:#1a1200;background:var(--acc);border:0;border-radius:10px;padding:9px 14px;cursor:pointer;text-decoration:none}
+button.ghost,a.ghost{background:#1b222a;color:var(--ink);border:1px solid #2a343f}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:8px 0 6px}
+.how div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--dim);font-size:13px}.how b{color:var(--ink);display:block;margin-bottom:4px}
+footer{color:var(--dim);font-size:12px;padding:22px 0 40px}
+.warm{padding:60px 0;text-align:center;color:var(--dim)}
+.skeleton{animation:sk 1.4s infinite alternate}@keyframes sk{from{opacity:.4}to{opacity:.9}}
 </style>
-<header><div><h1>Street<b>sense</b> <span class=meta>instance segmentation on public NYC DOT traffic cameras</span></h1></div>
-<div class=meta id=stats>connecting...</div></header>
-<div class=grid id=grid></div>
-<footer>Model: YOLOv8n-seg (ONNX, CPU). Feeds: NYC DOT public camera API, ~1 frame/s each. Masks: <span style="color:#ffa028">car</span> <span style="color:#ff5a3c">person</span> <span style="color:#50dc50">bus</span> <span style="color:#dc50c8">truck</span>. Nothing is recorded or stored; frames are processed in memory.</footer>
+<div class=wrap>
+<nav><div class=logo>Street<b>sense</b></div><div class=pill><span class=dot></span><span id=pill>connecting</span></div></nav>
+<section class=hero>
+ <h1>The busiest streets in <em id=city>the city</em>, right now.</h1>
+ <p class=sub>An AI model outlines every car, truck, bus and person on public traffic cameras, live. No sign-up, nothing recorded.</p>
+ <div class=tiles>
+  <div class=tile><b id=t-veh>-</b><span>vehicles in view on the live cams</span></div>
+  <div class=tile><b id=t-ppl>-</b><span>pedestrians in view</span></div>
+  <div class=tile><b id=t-scan>-</b><span>cameras checked for activity</span></div>
+  <div class=tile><b id=t-ms>-</b><span>ms per frame (CPU only)</span></div>
+ </div>
+ <div class=share>
+  <button id=copy>Copy link</button>
+  <a class="btn ghost" id=tweet target=_blank rel=noopener>Share on X</a>
+ </div>
+</section>
+<div id=app><div class=warm><p class=skeleton>Loading live Singapore traffic cameras and segmenting them. A few seconds after a cold start.</p></div></div>
+<h3>Ask the street</h3>
+<div class=card style="padding:14px"><form id=qa style="display:flex;gap:8px;flex-wrap:wrap"><input id=q placeholder="How many cars? Any buses? Busiest camera? Anyone walking?" style="flex:1;min-width:220px;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #2a343f;background:#0e1216;color:var(--ink)"><button>Ask</button></form><div id=qa-out style="margin-top:10px;color:var(--dim)">Answers come from the live segmentation counts, not from a language model.</div></div>
+<h3>Try your own camera</h3>
+<div class=card style="padding:14px"><div style="color:var(--dim);margin-bottom:10px;font-size:13px">Upload a photo, or paste the URL of a public camera snapshot (JPEG/PNG). It is processed in memory and not stored.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><input id=file type=file accept="image/*" style="color:var(--dim)"><input id=url placeholder="https://.../snapshot.jpg" style="flex:1;min-width:220px;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #2a343f;background:#0e1216;color:var(--ink)"><button id=go>Segment</button></div>
+<div id=byo-out style="margin-top:12px"></div></div>
+<h3>Sample clip</h3>
+<div class=card style="padding:14px"><video src="/static/sample.mp4" controls loop muted playsinline style="width:100%;max-width:420px;border-radius:10px"></video><div style="color:var(--dim);margin-top:8px;font-size:13px">Segmentation on a CC0 dashcam clip: &quot;Dashcam Recording (urban)&quot; by Fernost, Wikimedia Commons.</div></div>
+<h3>How it works</h3>
+<div class=how>
+ <div><b>1. Find what is live</b>Every half hour it checks the whole camera list and drops frozen or stale feeds.</div>
+ <div><b>2. Segment</b>YOLOv8n-seg (open model, ONNX) outlines each object with a pixel mask on a plain CPU.</div>
+ <div><b>3. Rank</b>The busiest fresh cameras get the leaderboard and the live view.</div>
+</div>
+<footer><span id=attr></span> Model: Ultralytics YOLOv8n-seg (AGPL-3.0, <span id=src>source linked from the Space</span>). Detection only: no tracking, faces or plates. Masks: <span style="color:var(--car)">car</span> <span style="color:var(--person)">person</span> <span style="color:var(--bus)">bus</span> <span style="color:var(--truck)">truck</span>.</footer>
+</div>
 <script>
-const grid=document.getElementById('grid');let built=false;
-function spark(h){if(!h.length)return'';const m=Math.max(4,...h),w=110,ht=28;
-const pts=h.map((v,i)=>`${(i/(Math.max(h.length-1,1)))*w},${ht-2-(v/m)*(ht-4)}`).join(' ');
-return`<svg viewBox="0 0 ${w} ${ht}"><polyline fill=none stroke="#ffb02e" stroke-width=1.5 points="${pts}"/></svg>`}
+const $=id=>document.getElementById(id);let key='',LAST=null;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function spark(h){if(h.length<2)return'';const m=Math.max(5,...h),w=300,ht=34;
+ const pts=h.map((v,i)=>`${(i/(h.length-1))*w},${ht-3-(v/m)*(ht-6)}`).join(' ');
+ return`<svg class=spark viewBox="0 0 ${w} ${ht}" preserveAspectRatio=none><polyline fill=none stroke="#ffb02e" stroke-width=2 vector-effect=non-scaling-stroke points="${pts}"/></svg>`}
+function meter(c){const t=c.total||0,h=c.history||[],mx=Math.max(8,...h);const r=t/mx;
+ return t>=12||r>.8&&t>=6?['busy','Busy']:t>=5?['moderate','Moderate']:['quiet','Quiet']}
+function chips(c){const e=Object.entries(c.counts||{}).sort((a,b)=>b[1]-a[1]);
+ return e.map(([k,v])=>`<span class="chip ${k}">${v} ${k}${v>1&&k!=='bus'?'s':v>1?'es':''}</span>`).join('')||'<span class=chip>quiet</span>'}
+function cam(id,c,hot,big){const[m,ml]=meter(c);return`<div class=card><div class=imgbox><img data-id="${id}" alt="${esc(c.name)}"><span class="badge${hot?' hot':''}">${hot?'BUSIEST NOW':'LIVE'}</span></div><div class=info><div class=top><div><div class=nm>${esc(c.name)}</div><div class=ar>${esc(c.area||'')}</div></div><span class="meter m-${m}">${ml}</span></div><div class=chips data-ch="${id}">${chips(c)}</div>${spark(c.history||[])}</div></div>`}
+function board(b){if(!b.leaders.length)return'';const mx=Math.max(1,...b.leaders.map(l=>l.score));
+ const ago=b.at?Math.max(0,Math.round((Date.now()/1000-b.at)/60)):0;
+ return`<div class="card board"><h2>Busiest cameras right now</h2><div class=asof>Ranked from ${b.fresh} fresh cameras, ${ago<1?'just now':ago+' min ago'}</div>`+b.leaders.map((l,i)=>`<div class=row><div class=rk>${i+1}</div><div class=t><div>${esc(l.name)}</div><div class=bar><i style="width:${l.score/mx*100}%"></i></div></div><div class=n>${l.score}</div></div>`).join('')+`</div>`}
 async function tick(){
- const s=await (await fetch('/api/state')).json();
- document.getElementById('stats').innerHTML=`<span class=live>&#9679; live</span> &middot; ${s.frames} frames &middot; ${s.infer_ms_avg??'-'} ms/frame inference &middot; up ${s.uptime_s}s`;
- if(!built){grid.innerHTML=s.order.map(id=>`<div class=card id="c${id}"><img id="i${id}"><div class=row><div><div class=name></div><div class=area></div></div><div class=sp></div></div><div class=row><div class=chips></div></div><div class=err></div></div>`).join('');built=true}
- for(const id of s.order){const c=s.cams[id];if(!c||!c.counts)continue;const el=document.getElementById('c'+id);
-  document.getElementById('i'+id).src='/frame/'+id+'.jpg?'+Date.now();
-  el.querySelector('.name').textContent=c.name;el.querySelector('.area').textContent=c.area||'';
-  el.querySelector('.sp').innerHTML=spark(c.history);
-  el.querySelector('.chips').innerHTML=Object.entries(c.counts).map(([k,v])=>`<span class="chip ${k}">${v} ${k}${v>1?'s':''}</span>`).join('')||'<span class=chip>quiet</span>';
-  el.querySelector('.err').textContent=c.error||''}
+ let s;try{s=await (await fetch('/api/state')).json()}catch{$('pill').textContent='reconnecting';return}
+LAST=s;$('city').textContent=s.meta.city;$('attr').textContent=s.meta.attribution;
+ $('pill').textContent=`live \u00b7 ${s.frames} frames`;$('t-ms').textContent=s.infer_ms_avg??'-';$('t-scan').textContent=s.board.fresh||'-';
+ const ids=s.order.filter(id=>s.cams[id]&&s.cams[id].counts);if(!ids.length)return;
+ let veh=0,ppl=0;for(const id of ids){const c=s.cams[id].counts;veh+=(c.car||0)+(c.truck||0)+(c.bus||0)+(c.motorcycle||0);ppl+=c.person||0}
+ $('t-veh').textContent=veh;$('t-ppl').textContent=ppl;
+ const ranked=[...ids].sort((a,b)=>s.cams[b].total-s.cams[a].total);
+ const k=ranked.join();
+ if(k!==key){key=k;const first=ranked[0];
+  $('app').innerHTML=`<div class=main><div class=hero>${cam(first,s.cams[first],true)}</div>${board(s.board)}</div><h3>Also live now</h3><div class=grid>${ranked.slice(1).map(id=>cam(id,s.cams[id],false)).join('')}</div>`}
+ for(const img of document.querySelectorAll('img[data-id]'))img.src='/frame/'+img.dataset.id+'.jpg?'+Date.now();
+ for(const id of ranked){const el=document.querySelector(`[data-ch="${id}"]`);if(el)el.innerHTML=chips(s.cams[id])}
 }
-tick();setInterval(tick,1200);
+$('copy').onclick=()=>{navigator.clipboard.writeText(location.href);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy link',1500)};
+$('tweet').href='https://twitter.com/intent/tweet?text='+encodeURIComponent('Live AI segmentation on the busiest traffic cameras, right now:')+'&url='+encodeURIComponent(location.href);
+$('qa').onsubmit=e=>{e.preventDefault();const q=$('q').value.toLowerCase();const s=LAST;const o=$('qa-out');if(!s||!s.order.length){o.textContent='Still warming up.';return}
+ const cams=s.order.map(id=>s.cams[id]).filter(c=>c&&c.counts);const sum=k=>cams.reduce((a,c)=>a+(c.counts[k]||0),0);
+ const best=(f)=>cams.slice().sort((a,b)=>f(b)-f(a))[0];
+ let a;
+ if(/busiest|most|crowd|packed/.test(q)){const c=best(c=>c.total);a=`${c.name} right now, with ${c.total} objects in view.`}
+ else if(/quiet|empty|least/.test(q)){const c=cams.slice().sort((x,y)=>x.total-y.total)[0];a=`${c.name}, with ${c.total} objects in view.`}
+ else if(/bus/.test(q))a=`${sum('bus')} bus${sum('bus')===1?'':'es'} across the ${cams.length} live cameras.`
+ else if(/truck/.test(q))a=`${sum('truck')} truck${sum('truck')===1?'':'s'} across the live cameras.`
+ else if(/person|people|walk|pedestrian/.test(q)){const c=best(c=>c.counts.person||0);a=`${sum('person')} people in view across the live cameras${(c.counts.person||0)?`; most at ${c.name} (${c.counts.person})`:''}.`}
+ else if(/car|vehicle|traffic/.test(q))a=`${sum('car')} cars and ${sum('truck')+sum('bus')} trucks or buses across the ${cams.length} live cameras.`
+ else a='I can count cars, trucks, buses and people, and name the busiest or quietest camera. Try "how many buses?".';
+ o.style.color='var(--ink)';o.textContent=a};
+async function byo(req){const o=$('byo-out');o.textContent='Segmenting...';
+ try{const r=await fetch(req.url,req.opts);const d=await r.json();if(d.error){o.textContent=d.error;return}
+ o.innerHTML=`<img src="${d.image}" style="width:100%;max-width:760px;border-radius:10px;display:block"><div class=chips>${chips({counts:d.counts})}</div>`}catch(e){o.textContent='Something went wrong. Try another image.'}}
+$('go').onclick=()=>{const f=$('file').files[0],u=$('url').value.trim();
+ if(f)byo({url:'/api/analyze',opts:{method:'POST',body:f}});else if(u)byo({url:'/api/analyze-url',opts:{method:'POST',body:JSON.stringify({url:u})}});else $('byo-out').textContent='Choose a photo or paste a URL first.'};
+tick();setInterval(tick,1300);
 </script>

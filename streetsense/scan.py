@@ -1,7 +1,7 @@
 """Scan every online camera once, rank by how much is going on."""
 import json, sys, time
 from concurrent.futures import ThreadPoolExecutor
-from .feeds import online_cameras, grab
+from .feeds import online_cameras, grab, SOURCE
 from .seg import Segmenter, counts
 
 def scan(model, out='scan.json', limit=None, workers=16, recheck_s=20, budget_s=55):
@@ -18,6 +18,8 @@ def scan(model, out='scan.json', limit=None, workers=16, recheck_s=20, budget_s=
     t0 = time.time()
     with ThreadPoolExecutor(workers) as ex:
         first = dict((c['id'], im) for c, im in ex.map(one, cams))
+    if SOURCE == 'sg':  # few cameras, refreshed slowly by the agency: skip the frozen-frame check
+        recheck_s = 0
     time.sleep(max(0, recheck_s - (time.time() - t0)))
     rows = []
     stale = 0
@@ -27,7 +29,7 @@ def scan(model, out='scan.json', limit=None, workers=16, recheck_s=20, budget_s=
             if im is None or first.get(c['id']) is None:
                 continue
             a = first[c['id']]
-            if a.shape != im.shape or float(abs(a.astype('int16') - im.astype('int16')).mean()) < 0.05:
+            if SOURCE != 'sg' and (a.shape != im.shape or float(abs(a.astype('int16') - im.astype('int16')).mean()) < 0.05):
                 stale += 1
                 continue
             if time.time() - t0 > recheck_s + 10 + budget_s:

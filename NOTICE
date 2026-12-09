@@ -3,6 +3,11 @@ Streetsense
 Code license: GNU AGPL-3.0 (see LICENSE).
 
 Camera data
+Default source (SOURCE=sg): Contains information from Traffic Images (Land Transport
+Authority) accessed from data.gov.sg, made available under the terms of the Singapore
+Open Data Licence version 1.0 (https://data.gov.sg/open-data-licence).
+
+Optional NYC source (SOURCE=nyc, local use only, not used by the public demo):
 Camera images come from the New York City Department of Transportation (NYC DOT)
 traffic camera service (https://webcams.nyctmc.org). They are provided by NYC DOT.
 This project is not affiliated with or endorsed by NYC DOT.
