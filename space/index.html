@@ -68,7 +68,7 @@ async function init(){
  try{ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.1/dist/';ort.env.wasm.numThreads=1;
   let mb;try{mb=await (await fetch('https://cdn.jsdelivr.net/gh/Kulraj69/streetsense-seg@main/models/yolov8n-seg.onnx')).arrayBuffer()}catch(e){mb=await (await fetch('yolov8n-seg.onnx')).arrayBuffer()}
   sess=await ort.InferenceSession.create(new Uint8Array(mb),{executionProviders:['wasm']});
-  $('pill').textContent='model ready';$('msg').style.display='none';start('sample');
+  $('pill').textContent='model ready';$('msg').style.display='none';if(!mode)start('sample');
  }catch(e){$('msg').textContent='Could not load the model: '+e.message;$('pill').textContent='error'}}
 async function segment(src,w,h){
  const r=640/Math.max(w,h),nw=Math.round(w*r),nh=Math.round(h*r),l=Math.floor((640-nw)/2),t=Math.floor((640-nh)/2);
@@ -88,7 +88,7 @@ async function segment(src,w,h){
   const col=COL[COCO[k.cls]]||[200,200,200];
   const x1=Math.max(0,Math.floor(k.x1/4)),x2=Math.min(160,Math.ceil(k.x2/4)),y1=Math.max(0,Math.floor(k.y1/4)),y2=Math.min(160,Math.ceil(k.y2/4));
   for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++){let v=0;const p=y*160+x;for(let j=0;j<32;j++)v+=co[j]*pr[j*25600+p];
-   if(v>0){const q=p*4;D[q]=col[0];D[q+1]=col[1];D[q+2]=col[2];D[q+3]=125}}}
+   if(v>0){const q=p*4;D[q]=col[0];D[q+1]=col[1];D[q+2]=col[2];D[q+3]=165}}}
  mx.putImageData(img,0,0);
  cx.drawImage(mk,l/4,t/4,nw/4,nh/4,0,0,w,h);
  const cnt={};
@@ -98,7 +98,7 @@ async function segment(src,w,h){
 function show(cnt,ms){last=cnt;const tot=Object.values(cnt).reduce((a,b)=>a+b,0);$('total').textContent=tot;
  $('chips').innerHTML=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([n,v])=>'<span class=chip>'+v+' '+n+(v>1?'s':'')+'</span>').join('')||'<span class=dim>Nothing detected</span>';
  $('ms').textContent=Math.round(ms)+' ms per frame, in your browser'}
-let mode,timer,busy=false;
+var mode,timer,busy=false;
 async function loopVideo(){const v=$('vid');if(mode!=='video')return;if(v.src.includes('wikimedia')&&(v.currentTime>92||v.currentTime<70))v.currentTime=70;
  if(v.readyState>=2&&!busy){busy=true;cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);const t=performance.now();
   try{show(await segment(cv,cv.width,cv.height),performance.now()-t)}catch(e){}busy=false}
