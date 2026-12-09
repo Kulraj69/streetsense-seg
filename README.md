@@ -18,3 +18,13 @@ Feeds: Singapore LTA traffic images via data.gov.sg (Singapore Open Data Licence
 - Model: models/yolov8n-seg.onnx, exported from Ultralytics YOLOv8n-seg (COCO). Ultralytics models are AGPL-3.0, so keep this repo's source open if you ever host it publicly.
 - Camera frames and the out/ folder are not part of this repo. Do not commit camera frames.
 - Not for identifying people. Detection only; no tracking, faces or plates.
+
+## Deploy
+- Static, free: copy `space/index.html` and `models/yolov8n-seg.onnx` to a Hugging Face static Space (sdk: static). The page runs the model in the browser with onnxruntime-web. Model load order: jsDelivr mirror of this repo, then the Space's own copy.
+- Server version (Docker, `SOURCE=sg` default): `docker build -t streetsense . && docker run -p 7860:7860 streetsense`. Hugging Face Docker Spaces need a paid plan; any free container host works.
+
+## Privacy
+The browser version processes images on the visitor's device and sends nothing to a server. No cookies, no analytics. The server version keeps frames in memory only.
+
+## Licences and attribution
+Code and model: AGPL-3.0 (YOLOv8, Ultralytics). Singapore LTA images: Singapore Open Data Licence v1.0, attribution shown. Sample clip: CC0, "Dashcam Recording (urban)" by Fernost, Wikimedia Commons.

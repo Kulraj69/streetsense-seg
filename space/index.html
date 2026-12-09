@@ -22,7 +22,7 @@ input[type=text]{flex:1;min-width:180px;font:inherit;padding:10px 12px;border-ra
 h3{margin:26px 0 10px;font-size:16px}
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.how div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--dim);font-size:13px}.how b{color:var(--ink);display:block;margin-bottom:4px}
 footer{color:var(--dim);font-size:12px;padding:22px 0 40px}footer a{color:var(--dim)}
-video{display:none}
+video{display:none}.msg{flex-direction:column}.prog{width:min(260px,70%);height:6px;border-radius:9px;background:#1b222a;margin-top:12px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}@media(max-width:600px){.big{font-size:32px}h1{font-size:28px}.row button{flex:1}}
 </style>
 <div class=wrap>
 <nav><div class=logo>Street<b>sense</b></div><div class=pill id=pill>loading model...</div></nav>
@@ -36,7 +36,7 @@ video{display:none}
 <div class=row id=urlrow style="display:none"><input type=text id=url placeholder="https://.../snapshot.jpg (the site must allow cross-origin use)"><button id=go>Segment</button></div>
 <div class=row id=uprow style="display:none"><input type=file id=file accept="image/*,video/*" style="color:var(--dim)"></div>
 <div class=main>
- <div class=card><div class=stage><canvas id=cv width=854 height=480></canvas><div class=msg id=msg>Loading the model (14 MB)...</div></div></div>
+ <div class=card><div class=stage><canvas id=cv width=854 height=480></canvas><div class=msg id=msg><div>Loading the AI model (14 MB)...</div><div class=prog><i id=bar></i></div><div class=dim style="margin-top:10px">Runs in your browser. Nothing you load is uploaded.</div></div></div></div>
  <div class="card side">
   <div class=dim>Things in view</div><div class=big id=total>-</div>
   <div class=chips id=chips></div>
@@ -52,7 +52,7 @@ video{display:none}
  <div><b>2. Outline</b>Each object gets a pixel mask, coloured by type: car, bus, truck, bike, person.</div>
  <div><b>3. Count</b>The counts feed the totals and the Q&amp;A above. No cloud, no recording.</div>
 </div>
-<footer>Sample clip: "Dashcam Recording (urban)" by Fernost, CC0, <a href="https://commons.wikimedia.org/wiki/File:Dashcam_Recording_(urban).ogv">Wikimedia Commons</a>. Model: Ultralytics YOLOv8n-seg (AGPL-3.0). Source: <a href="https://github.com/Kulraj69/streetsense-seg">github.com/Kulraj69/streetsense-seg</a> (AGPL-3.0). The server version can also use Singapore LTA traffic images via data.gov.sg under the <a href="https://data.gov.sg/open-data-licence">Singapore Open Data Licence v1.0</a>.</footer>
+<footer>Privacy: images and clips you add are processed on your device and never sent to a server. This page sets no cookies and has no analytics. Sample clip: "Dashcam Recording (urban)" by Fernost, CC0, <a href="https://commons.wikimedia.org/wiki/File:Dashcam_Recording_(urban).ogv">Wikimedia Commons</a>. Model: Ultralytics YOLOv8n-seg (AGPL-3.0). Source: <a href="https://github.com/Kulraj69/streetsense-seg">github.com/Kulraj69/streetsense-seg</a> (AGPL-3.0). The server version can also use Singapore LTA traffic images via data.gov.sg under the <a href="https://data.gov.sg/open-data-licence">Singapore Open Data Licence v1.0</a>.</footer>
 </div>
 <video id=vid muted loop playsinline crossorigin=anonymous></video>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.1/dist/ort.min.js"></script>
@@ -64,12 +64,18 @@ let sess,last={};
 const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
 const lb=document.createElement('canvas');lb.width=lb.height=640;const lx=lb.getContext('2d',{willReadFrequently:true});
 const mk=document.createElement('canvas');mk.width=mk.height=160;const mx=mk.getContext('2d');
+async function fetchProgress(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);const tot=+r.headers.get('content-length')||13842221,rd=r.body.getReader(),ch=[];let got=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;const pc=Math.min(99,Math.round(got/tot*100));$('bar').style.width=pc+'%';$('msg').firstChild.textContent='Downloading the AI model, once per visit: '+pc+'%'}
+ const out=new Uint8Array(got);let o=0;for(const c of ch){out.set(c,o);o+=c.length}return out}
+async function loadModel(){const urls=['https://cdn.jsdelivr.net/gh/Kulraj69/streetsense-seg@main/models/yolov8n-seg.onnx','https://huggingface.co/Kulraj6969/streetsense/resolve/main/yolov8n-seg.onnx','yolov8n-seg.onnx'];let last;
+ for(const u of urls){try{return await Promise.race([fetchProgress(u),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),45000))])}catch(e){last=e;$('bar').style.width='0%'}}
+ throw last}
 async function init(){
  try{ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.1/dist/';ort.env.wasm.numThreads=1;
-  let mb;try{mb=await (await fetch('https://cdn.jsdelivr.net/gh/Kulraj69/streetsense-seg@main/models/yolov8n-seg.onnx')).arrayBuffer()}catch(e){mb=await (await fetch('yolov8n-seg.onnx')).arrayBuffer()}
+  const mb=await loadModel();
   sess=await ort.InferenceSession.create(new Uint8Array(mb),{executionProviders:['wasm']});
   $('pill').textContent='model ready';$('msg').style.display='none';if(!mode)start('sample');
- }catch(e){$('msg').textContent='Could not load the model: '+e.message;$('pill').textContent='error'}}
+ }catch(e){$('msg').textContent='Could not load the AI model ('+e.message+'). Check your connection and reload.';$('pill').textContent='error'}}
 async function segment(src,w,h){
  const r=640/Math.max(w,h),nw=Math.round(w*r),nh=Math.round(h*r),l=Math.floor((640-nw)/2),t=Math.floor((640-nh)/2);
  lx.fillStyle='#727272';lx.fillRect(0,0,640,640);lx.drawImage(src,l,t,nw,nh);
@@ -96,7 +102,7 @@ async function segment(src,w,h){
   const X1=(k.x1-l)/r,Y1=(k.y1-t)/r;cx.fillStyle='rgb('+col+')';cx.font='bold '+Math.max(11,w/60)+'px sans-serif';cx.fillText(n+' '+Math.round(k.s*100)+'%',X1,Math.max(12,Y1-3))}
  return cnt}
 function show(cnt,ms){last=cnt;const tot=Object.values(cnt).reduce((a,b)=>a+b,0);$('total').textContent=tot;
- $('chips').innerHTML=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([n,v])=>'<span class=chip>'+v+' '+n+(v>1?'s':'')+'</span>').join('')||'<span class=dim>Nothing detected</span>';
+ $('chips').innerHTML=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([n,v])=>'<span class=chip>'+v+' '+n+(v>1?'s':'')+'</span>').join('')||'<span class=dim>No cars, people or buses found in this frame. Try a clearer street photo.</span>';
  $('ms').textContent=Math.round(ms)+' ms per frame, in your browser'}
 var mode,timer,busy=false;
 async function loopVideo(){const v=$('vid');if(mode!=='video')return;if(v.src.includes('wikimedia')&&(v.currentTime>92||v.currentTime<70))v.currentTime=70;
