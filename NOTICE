@@ -1,0 +1,27 @@
+Streetsense
+
+Code license: GNU AGPL-3.0 (see LICENSE).
+
+Camera data
+Camera images come from the New York City Department of Transportation (NYC DOT)
+traffic camera service (https://webcams.nyctmc.org). They are provided by NYC DOT.
+This project is not affiliated with or endorsed by NYC DOT.
+
+- The AGPL licenses this code only. It does not license NYC DOT camera images.
+  This repo contains no DOT frames (out/ and tests/sample.jpg are gitignored).
+  Do not commit camera frames or videos made from them.
+- NYC DOT's subscriber page says developers who access the cameras through a data
+  feed must sign its data-sharing agreement
+  (https://webcams.nyctmc.org/subscribers). That agreement limits use to
+  online news and information services, requires crediting the Department as the
+  source, bars moving the Department's web service contents to your own site,
+  and bars using the Department's traffic information in advertising or
+  marketing without written consent. Read it before running this against the
+  live feed or publishing frames.
+- The code fetches frames directly from DOT and processes them in memory. It does
+  not store them. Keep request rates low; DOT static cameras refresh about every
+  15 seconds.
+
+Model
+models/yolov8n-seg.onnx is a YOLOv8 segmentation model from Ultralytics, which is
+distributed under AGPL-3.0.
