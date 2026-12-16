@@ -17,12 +17,12 @@ def activity_scores(dets, shape):
 
 
 def scan(model, out='scan.json', limit=None, workers=16, recheck_s=20, budget_s=55, max_age_s=600,
-         score='activity'):
+         score='activity', conf=0.20):
     """"Online" in the DOT list does not mean fresh: many cameras serve a frozen
     frame. Fetch every camera twice, recheck_s apart, and keep only the ones
     whose image actually changed (byte-different), so a ranked list is live."""
     cams = online_cameras()[:limit]
-    seg = Segmenter(model)
+    seg = Segmenter(model, conf=conf)
     def one(c):
         try:
             return c, grab(c)
@@ -69,7 +69,7 @@ def scan(model, out='scan.json', limit=None, workers=16, recheck_s=20, budget_s=
                          'score': {'count': n_road, 'area': area_road, 'activity': act_road}[score],
                          'shape': im.shape[:2]})
     rows.sort(key=lambda r: -r['score'])
-    json.dump({'scanned': len(cams), 'score_by': score, 'stale_skipped': stale, 'stale_by_age': stale_by_age,
+    json.dump({'scanned': len(cams), 'score_by': score, 'conf': conf, 'stale_skipped': stale, 'stale_by_age': stale_by_age,
                'max_age_s': max_age_s, 'fresh_segmented': len(rows), 'budget_cut': skipped_budget, 'seconds': round(time.time() - t0, 1), 'cameras': rows}, open(out, 'w'))
     return rows
 
@@ -78,6 +78,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('model', nargs='?', default='models/yolov8n-seg.onnx')
     ap.add_argument('--max-age', type=int, default=600)
     ap.add_argument('--score', choices=['activity', 'count', 'area'], default='activity')
+    ap.add_argument('--conf', type=float, default=0.20)
     a = ap.parse_args()
-    r = scan(a.model, max_age_s=a.max_age, score=a.score)
+    r = scan(a.model, max_age_s=a.max_age, score=a.score, conf=a.conf)
     print(len(r), 'fresh cameras; top:', [(x['name'][:28], x['score']) for x in r[:8]])
